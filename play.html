@@ -1,291 +1,455 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>播放 · 黄果解析</title>
-<link rel="stylesheet" href="style.css?v=20261113b">
-<link rel="stylesheet" href="play.css?v=20261113b">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>播放页 · 黄果解析站</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --text: #e8ecf3;
+      --muted: #9aa3b2;
+      --accent: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(245, 158, 11, 0.45);
+      --border: #262b36;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .topbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .topbar a {
+      color: var(--text);
+      text-decoration: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .player-box {
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    video {
+      width: 100%;
+      max-height: 68vh;
+      display: block;
+      background: #000;
+    }
+    .notice {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .notice.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: #fde68a;
+    }
+    .meta {
+      margin-top: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .meta h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+    .meta p {
+      margin: 6px 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.active, button:hover {
+      border-color: var(--accent);
+    }
+    .episodes {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .section-title {
+      margin: 22px 0 10px;
+      font-size: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .card .cover {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      background: #12141a;
+    }
+    .card .cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card .score {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      font-style: normal;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fbbf24;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .card-body { padding: 10px; }
+    .card-body h3 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-body p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
 </head>
-<body class="play-body">
-<header class="topbar">
-  <div class="brand"><a class="mark" href="index.html">黄</a><div><a class="home-link" href="index.html"><strong>黄果解析</strong></a><small>播放页</small></div></div>
-  <nav class="top-nav">
-    <a href="index.html">全部剧集</a>
-    <a href="ranks.html">排行榜</a>
-    <a href="topics.html">专辑专题</a>
-    <a href="chigua.html">黄果吃瓜</a>
-    <a href="api.html">接口</a>
-  </nav>
-</header>
-
-<main class="play-main">
-  <section class="player-wrap">
-    <div class="player-box" id="player-box">
-      <div class="player-loading" id="player-loading">正在加载播放器…</div>
-      <video id="video" playsinline preload="metadata"></video>
-      <div class="hg-ctrl" id="hg-ctrl">
-        <button id="btn-play" title="播放/暂停">▶</button>
-        <span class="hg-time" id="hg-time">00:00 / 00:00</span>
-        <div class="hg-seek" id="hg-seek">
-          <div class="hg-seek-track">
-            <div class="hg-seek-buffer" id="hg-buffer"></div>
-            <div class="hg-seek-played" id="hg-played"></div>
-            <div class="hg-seek-thumb" id="hg-thumb"></div>
-          </div>
-        </div>
-        <button id="btn-mute" title="静音">🔊</button>
-        <button id="btn-fs" title="全屏">⛶</button>
-      </div>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a href="index.html">← 返回首页</a>
+      <a href="ranks.html">排行榜</a>
+      <a href="api.html">接口测试</a>
     </div>
-    <div class="player-bar">
-      <div class="player-title" id="player-title">加载中…</div>
-      <div class="player-actions">
-        <button id="btn-prev" disabled>上一集</button>
-        <button id="btn-next" disabled>下一集</button>
-        <a id="btn-source" class="ghost" href="#" target="_blank" rel="noreferrer">原始地址 ↗</a>
-      </div>
+
+    <div class="player-box">
+      <video id="player" controls playsinline preload="metadata"></video>
     </div>
-    <div id="warn"></div>
-    <div class="player-status" id="player-status"></div>
-  </section>
+    <div id="stream-notice" class="notice">准备加载播放器...</div>
 
-  <section class="info-grid">
-    <aside class="poster-col">
-      <div class="poster" id="poster"></div>
-      <div class="meta-list" id="meta-list"></div>
-    </aside>
-    <div class="info-col">
-      <span class="section-label">DETAIL · 剧集信息</span>
-      <h1 id="title">加载中…</h1>
-      <div class="tags" id="tags"></div>
-      <p class="desc" id="desc"></p>
-      <div class="ep-block">
-        <div class="ep-head"><span class="section-label">EPISODES · 选集</span><span id="ep-count"></span></div>
-        <div class="episodes" id="episodes"></div>
-      </div>
-      <div class="related-block">
-        <div class="ep-head"><span class="section-label">RELATED · 相关推荐</span></div>
-        <section class="grid" id="related"></section>
-      </div>
+    <div class="controls">
+      <button id="btn-prev" type="button">上一集</button>
+      <button id="btn-next" type="button">下一集</button>
+      <button id="btn-retry-direct" type="button">强制直连</button>
+      <button id="btn-retry-proxy" type="button">强制 /raw 代理</button>
     </div>
-  </section>
-</main>
 
-<footer>内容来自公开站点，仅作技术演示。请遵守当地法律法规与版权规则。</footer>
+    <section class="meta">
+      <h1 id="vod-title">加载中...</h1>
+      <p id="vod-remarks"></p>
+      <p id="vod-desc"></p>
+      <div id="episode-list" class="episodes"></div>
+    </section>
 
-<script src="https://hg.drnotdq.top/hls.js"></script>
-<script src="app.js?v=20261221c"></script>
-<script>
-const $=s=>document.querySelector(s);
-let hlsPlayer=null;
-let DATA={id:'',ep:'1',episodes:[],list:null};
+    <h2 class="section-title">相关推荐</h2>
+    <div id="related-grid" class="grid"></div>
+  </div>
 
-function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function qs(k,d){const v=new URLSearchParams(location.search).get(k);return v===null?d:v}
-function fmtDur(s){s=Math.round(Number(s)||0);if(!s)return '-';const m=Math.floor(s/60),r=s%60;return m?m+' 分 '+r+' 秒':r+' 秒';}
+  <!-- 优先走 Worker 代理的 hls.js；若失败可在下方手动/自动回退 -->
+  <script src="https://huangguo-parser.setanitem777.workers.dev/hls.js"></script>
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const vodId = params.get('id') || '7460';
+      let currentEp = Math.max(1, parseInt(params.get('ep') || '1', 10) || 1);
 
-function destroyPlayer(){if(hlsPlayer){try{hlsPlayer.destroy()}catch(e){}hlsPlayer=null}}
-function setPlayerStatus(t,cls){const el=$('#player-status');el.textContent=t||'';el.className='player-status'+(cls?' '+cls:'')}
-function setWarn(html){$('#warn').innerHTML=html||''}
+      const video = document.getElementById('player');
+      const notice = document.getElementById('stream-notice');
+      const titleEl = document.getElementById('vod-title');
+      const remarksEl = document.getElementById('vod-remarks');
+      const descEl = document.getElementById('vod-desc');
+      const epListEl = document.getElementById('episode-list');
+      const relatedEl = document.getElementById('related-grid');
 
-// 播放：**优先直连原始 m3u8**。
-// 原因：CDN 按请求出口 IP 下发不同播放列表 —— 浏览器出口=用户真实 IP，能拿到完整片源；
-// 若走 Cloudflare Worker 代理，出口是数据中心 IP，只会拿到约 54 秒的预览片段。
-// 因此 direct 是首选，fallback（Worker /raw 代理）仅在直连失败时兜底。
-// ===== 自定义播放控制条 =====
-// 不依赖原生 controls：各浏览器把控制栏裁掉或在高 z-index 层下方时，原生控件会消失。
-function fmtTime(s){
-  s=Math.max(0,Math.floor(Number(s)||0));
-  const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
-  const p=n=>String(n).padStart(2,'0');
-  return h?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`;
-}
-function bindControls(){
-  const box=$('#player-box'), video=$('#video');
-  if(!video||!box)return;
-  const btnPlay=$('#btn-play'), btnMute=$('#btn-mute'), btnFs=$('#btn-fs');
-  const timeEl=$('#hg-time'), seek=$('#hg-seek');
-  const played=$('#hg-played'), buffer=$('#hg-buffer'), thumb=$('#hg-thumb');
+      const workerBase = (typeof WORKER_BASE !== 'undefined' ? WORKER_BASE : WORKER).replace(/\/+$/, '');
 
-  function paint(){
-    const d=video.duration;
-    const pct=(d&&isFinite(d))?(video.currentTime/d*100):0;
-    played.style.width=pct+'%';
-    thumb.style.left=pct+'%';
-    let buf=0;
-    try{ if(video.buffered.length&&d) buf=video.buffered.end(video.buffered.length-1)/d*100; }catch(e){}
-    buffer.style.width=Math.min(100,buf)+'%';
-    timeEl.textContent=fmtTime(video.currentTime)+' / '+(d&&isFinite(d)?fmtTime(d):'00:00');
-    btnPlay.textContent=video.paused?'▶':'❚❚';
-  }
-  video.addEventListener('timeupdate',paint);
-  video.addEventListener('durationchange',paint);
-  video.addEventListener('progress',paint);
-  video.addEventListener('loadedmetadata',paint);
-  video.addEventListener('play',paint);
-  video.addEventListener('pause',paint);
+      let activeHls = null;
+      let playbackSeq = 0;
+      let lastPlayInfo = null;
+      let totalEpisodes = 1;
 
-  btnPlay.onclick=()=>{ video.paused?video.play().catch(()=>{}):video.pause(); };
-  video.addEventListener('click',()=>{ video.paused?video.play().catch(()=>{}):video.pause(); });
+      function resolveProxyUrl(proxy) {
+        if (!proxy) return '';
+        if (/^https?:\/\//i.test(proxy)) return proxy;
+        if (proxy.charAt(0) === '/') return workerBase + proxy;
+        return workerBase + '/' + proxy;
+      }
 
-  btnMute.onclick=()=>{ video.muted=!video.muted; btnMute.textContent=video.muted?'🔇':'🔊'; };
-  btnFs.onclick=()=>{
-    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-    else if(box.requestFullscreen)box.requestFullscreen().catch(()=>{});
-    else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
-  };
+      function setNotice(text, isWarn) {
+        notice.textContent = text || '';
+        notice.classList.toggle('warn', !!isWarn);
+      }
 
-  // 控制条内的交互不应冒泡到 video，否则松手时的 click 会误触发暂停
-  const ctrl=$('#hg-ctrl');
-  if(ctrl){
-    ['click','pointerdown','pointerup','pointermove','dblclick'].forEach(ev=>{
-      ctrl.addEventListener(ev,e=>e.stopPropagation());
-    });
-  }
+      function destroyPlayer() {
+        if (activeHls) {
+          activeHls.destroy();
+          activeHls = null;
+        }
+        video.removeAttribute('src');
+        video.load();
+      }
 
-  // 拖动/点击跳转：按下即跟随，松开结束
-  let dragging=false;
-  function seekTo(ev){
-    const r=seek.getBoundingClientRect();
-    const x=Math.min(Math.max((ev.clientX-r.left)/r.width,0),1);
-    const d=video.duration;
-    if(d&&isFinite(d)){ video.currentTime=x*d; paint(); }
-  }
-  seek.addEventListener('pointerdown',e=>{ dragging=true; seek.setPointerCapture&&seek.setPointerCapture(e.pointerId); seekTo(e); });
-  seek.addEventListener('pointermove',e=>{ if(dragging)seekTo(e); });
-  seek.addEventListener('pointerup',e=>{ dragging=false; seek.releasePointerCapture&&seek.releasePointerCapture(e.pointerId); });
-  seek.addEventListener('pointercancel',()=>{ dragging=false; });
+      function syncUrlState(ep) {
+        const next = new URL(location.href);
+        next.searchParams.set('id', vodId);
+        next.searchParams.set('ep', String(ep));
+        history.replaceState(null, '', next.toString());
+      }
 
-  // 鼠标静止 2.4 秒后淡出控制条，移动即恢复
-  let idleTimer=null;
-  function wake(){
-    box.classList.remove('idle');
-    clearTimeout(idleTimer);
-    idleTimer=setTimeout(()=>{ if(!video.paused)box.classList.add('idle'); },2400);
-  }
-  ['pointermove','pointerdown','touchstart'].forEach(ev=>box.addEventListener(ev,wake,{passive:true}));
-  video.addEventListener('play',wake);
-  wake();
-  paint();
-  window.__hgPaint = paint;
-}
+      function renderEpisodes(count, activeEp) {
+        totalEpisodes = Math.max(1, count || 1);
+        const items = [];
+        for (let i = 1; i <= totalEpisodes; i++) {
+          const cls = i === activeEp ? ' class="active"' : '';
+          items.push(`<button type="button" data-ep="${i}"${cls}>第${i}集</button>`);
+        }
+        epListEl.innerHTML = items.join('');
+        epListEl.querySelectorAll('button').forEach((btn) => {
+          btn.onclick = () => {
+            const ep = parseInt(btn.dataset.ep, 10);
+            loadAndPlay(ep, { mode: 'auto' });
+          };
+        });
+      }
 
-function playStream(direct, fallback, triedFallback){
-  const video=$('#video');
-  destroyPlayer();
-  $('#player-loading').style.display='none';
-  if(!window.Hls||!window.Hls.isSupported()){
-    if(video.canPlayType('application/vnd.apple.mpegurl')){
-      video.src=direct;setPlayerStatus('原生 HLS 播放');
-    }else{
-      setPlayerStatus('当前浏览器不支持 HLS 播放','bad');
-    }
-    return;
-  }
-  hlsPlayer=new window.Hls({lowLatencyMode:false});
-  hlsPlayer.loadSource(direct);
-  hlsPlayer.attachMedia(video);
-  // hls 解析出时长后立刻刷新控制条，否则首帧前时间条一直是 00:00
-  hlsPlayer.on(window.Hls.Events.MANIFEST_PARSED,function(){
-    const v=$('#video'); if(v){ try{v.play().catch(()=>{});}catch(e){} }
-    if(window.__hgPaint) window.__hgPaint();
-  });
-  hlsPlayer.on(window.Hls.Events.ERROR,function(_e,data){
-    if(!data||!data.fatal)return;
-    // 直连失败（CORS/签名/网络）→ 自动回退到 Worker 代理，只回退一次
-    if(!triedFallback&&fallback&&fallback!==direct){
-      setPlayerStatus('直连失败，改用代理重试…');
-      destroyPlayer();
-      playStream(fallback,null,true);
-      return;
-    }
-    setPlayerStatus('播放失败：'+(data.details||'未知错误'),'bad');
-    destroyPlayer();
-  });
-}
+      function attachSource(src, token, onFallback) {
+        let fallbackDone = false;
+        const triggerFallback = (reason) => {
+          if (token !== playbackSeq || fallbackDone) return;
+          fallbackDone = true;
+          onFallback(reason);
+        };
 
-function markActive(ep){
-  document.querySelectorAll('.episodes button').forEach(b=>b.classList.toggle('active',b.dataset.ep===String(ep)));
-  const i=DATA.episodes.findIndex(e=>String(e.ep)===String(ep));
-  $('#btn-prev').disabled=i<=0;
-  $('#btn-next').disabled=i<0||i>=DATA.episodes.length-1;
-}
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          const onError = () => triggerFallback('native-error');
+          video.addEventListener('error', onError, { once: true });
+          video.src = src;
+          video.play().catch(() => {});
+          return;
+        }
 
-async function loadEpisode(ep,push){
-  DATA.ep=String(ep);
-  markActive(DATA.ep);
-  if(push){const u=new URL(location.href);u.searchParams.set('id',DATA.id);u.searchParams.set('ep',DATA.ep);history.replaceState(null,'',u)}
-  setPlayerStatus('正在解析第'+DATA.ep+'集…');
-  setWarn('');
-  $('#player-loading').style.display='';
-  try{
-    // 播放地址只能经 Worker 取：源站加密端点拦截了 github.io 的 Origin
-    const d=await getPlay(DATA.id, DATA.ep);
-    if(!d.url)throw Error('未取到播放地址');
-    $('#btn-source').href=d.url;
-    const parts=['数据源 '+(d.source==='dx150'?'加密接口':'页面数据')];
-    if(d.declaredDuration)parts.push('本集 '+fmtDur(d.declaredDuration));
-    setPlayerStatus(parts.join(' · '));
-    playStream(d.url, d.proxy || null, false);
-  }catch(e){
-    setPlayerStatus('播放地址解析失败，请换一集重试','bad');
-    $('#player-loading').textContent='解析失败';
-  }
-}
+        if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+          const hls = new Hls({
+            enableWorker: true,
+            lowLatencyMode: false,
+            manifestLoadingTimeOut: 8000,
+            fragLoadingTimeOut: 12000
+          });
+          activeHls = hls;
 
-function step(delta){
-  const i=DATA.episodes.findIndex(e=>String(e.ep)===DATA.ep);
-  const t=DATA.episodes[i+delta];
-  if(t)loadEpisode(t.ep,true);
-}
+          hls.on(Hls.Events.ERROR, (_ev, data) => {
+            if (token !== playbackSeq || !data || !data.fatal) return;
 
-async function loadRelated(id){
-  try{
-    const d=await api('/category/ai-duanju?page=1&size=6&sort=latest');
-    const list=(d.list||[]).filter(x=>String(x.vod_id)!==String(id)).slice(0,6);
-    $('#related').innerHTML=list.map(x=>`<article class="card" data-id="${esc(x.vod_id)}"><div class="cover">${x.vod_pic?imgTag(x.vod_pic,x.vod_name):'<span>黄果</span>'}</div><div class="card-body"><h3>${esc(x.vod_name)}</h3><p>${esc(x.vod_remarks||'')}</p></div></article>`).join('');
-    $('#related').querySelectorAll('.card').forEach(c=>c.onclick=()=>{location.href='play.html?id='+encodeURIComponent(c.dataset.id)+'&ep=1'});
-  }catch(e){$('#related').innerHTML='<div class="empty">推荐加载失败</div>'}
-}
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+              if (!hls._retriedOnce) {
+                hls._retriedOnce = true;
+                hls.startLoad();
+                return;
+              }
+              hls.destroy();
+              if (activeHls === hls) activeHls = null;
+              triggerFallback('network:' + (data.details || 'fatal'));
+              return;
+            }
 
-async function init(){
-  const id=qs('id','');
-  const ep=qs('ep','1');
-  if(!id){$('#title').textContent='缺少剧集参数';setPlayerStatus('请从首页选择剧集进入','bad');return}
-  DATA.id=id;
-  try{
-    const x=(await api('/detail/'+encodeURIComponent(id))).list?.[0];
-    if(!x)throw Error('详情为空');
-    DATA.list=x;
-    DATA.episodes=x.episodes||[];
-    document.title=x.vod_name+' · 第'+ep+'集 · 黄果解析';
-    $('#title').textContent=x.vod_name;
-    $('#player-title').textContent=x.vod_name+' · 第'+ep+'集';
-    $('#desc').textContent=x.vod_desc||'暂无简介';
-    $('#tags').innerHTML=(x.vod_tags||[]).map(t=>`<span>${esc(t)}</span>`).join('');
-    $('#poster').innerHTML=x.vod_pic?imgTag(x.vod_pic,x.vod_name):'<span>黄果</span>';
-    const meta=[['类型',(x.vod_tags||[]).join(' / ')],['集数',x.vod_episode_count?x.vod_episode_count+' 集':'-'],['状态',x.vod_finished?'已完结':'连载中'],['评分',x.vod_score?x.vod_score+' 分':'-'],['年份',x.vod_year||'-'],['作者',x.vod_author||'-'],['热度',x.vod_hot?Number(x.vod_hot).toLocaleString():'-'],['更新',x.vod_created||'-']];
-    $('#meta-list').innerHTML=meta.map(m=>`<div><span>${esc(m[0])}</span><b>${esc(m[1])}</b></div>`).join('');
-    $('#ep-count').textContent=DATA.episodes.length+' 集';
-    $('#episodes').innerHTML=DATA.episodes.map(e=>`<button data-ep="${esc(e.ep)}" class="${String(e.ep)===String(ep)?'active':''}">${esc(e.title||('第'+e.ep+'集'))}</button>`).join('');
-    $('#episodes').querySelectorAll('button').forEach(b=>b.onclick=()=>loadEpisode(b.dataset.ep,true));
-    $('#btn-prev').onclick=()=>step(-1);
-    $('#btn-next').onclick=()=>step(1);
-    document.addEventListener('keydown',e=>{
-      if(e.target.tagName==='INPUT')return;
-      if(e.key==='ArrowLeft')step(-1);
-      if(e.key==='ArrowRight')step(1);
-    });
-    bindControls();
-    loadRelated(id);
-    loadEpisode(ep,false);
-  }catch(e){
-    $('#title').textContent='详情读取失败';
-    setPlayerStatus('详情读取失败：'+String(e.message||e),'bad');
-  }
-}
-init();
-</script>
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+              hls.recoverMediaError();
+              return;
+            }
+
+            hls.destroy();
+            if (activeHls === hls) activeHls = null;
+            triggerFallback('fatal:' + (data.details || 'unknown'));
+          });
+
+          hls.loadSource(src);
+          hls.attachMedia(video);
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (token === playbackSeq) video.play().catch(() => {});
+          });
+          return;
+        }
+
+        triggerFallback('hls-unsupported');
+      }
+
+      function startStreamWithInfo(info, token, mode) {
+        const directUrl = info.url || '';
+        const proxyUrl = resolveProxyUrl(info.proxy);
+
+        let primaryUrl = directUrl;
+        let secondaryUrl = proxyUrl;
+        let modeLabel = '直连源站 m3u8';
+
+        if (mode === 'proxy') {
+          primaryUrl = proxyUrl || directUrl;
+          secondaryUrl = proxyUrl ? directUrl : '';
+          modeLabel = '强制 /raw 代理播放';
+        } else if (mode === 'direct') {
+          primaryUrl = directUrl || proxyUrl;
+          secondaryUrl = directUrl ? proxyUrl : '';
+          modeLabel = '强制直连源站 m3u8';
+        } else {
+          const preferDirect = (info.preferDirect !== false && !!directUrl) || !proxyUrl;
+          primaryUrl = preferDirect ? directUrl : proxyUrl;
+          secondaryUrl = preferDirect ? proxyUrl : directUrl;
+          modeLabel = preferDirect ? '直连源站 m3u8' : 'Worker /raw 代理播放';
+        }
+
+        if (!primaryUrl) {
+          setNotice('未获取到可用播放地址', true);
+          return;
+        }
+
+        if (info.incomplete) {
+          setNotice(
+            `提示：源站仅返回部分片段（实际 ${info.actualDuration || '?'}s / 声明 ${info.declaredDuration || '?'}s），非本站解析错误 · 当前：${modeLabel}`,
+            true
+          );
+        } else {
+          setNotice(`正在加载（${modeLabel}）...`, false);
+        }
+
+        attachSource(primaryUrl, token, (reason) => {
+          if (!secondaryUrl || secondaryUrl === primaryUrl) {
+            setNotice(`播放失败（${reason}）`, true);
+            return;
+          }
+          setNotice(`主线路失败（${reason}），自动切换兜底线路...`, true);
+          if (activeHls) {
+            activeHls.destroy();
+            activeHls = null;
+          }
+          attachSource(secondaryUrl, token, (reason2) => {
+            setNotice(`直连与 /raw 兜底均失败（${reason2}）`, true);
+          });
+        });
+      }
+
+      async function loadDetailOnce() {
+        try {
+          const detail = await getDetail(vodId);
+          const item = detail.item || {};
+          titleEl.textContent = item.vod_name || ('剧集 #' + vodId);
+          remarksEl.textContent = item.vod_remarks || '';
+          descEl.textContent = item.vod_desc || '';
+          const epCount = Math.max(
+            (detail.episodes && detail.episodes.length) || 0,
+            Number(item.episode_count || item.total_episodes || currentEp || 1)
+          );
+          renderEpisodes(epCount, currentEp);
+        } catch (e) {
+          titleEl.textContent = '剧集 #' + vodId;
+          renderEpisodes(currentEp, currentEp);
+        }
+
+        try {
+          const rel = await getCategory('ai-duanju', 'hot', 1, 8);
+          if (rel && Array.isArray(rel.list) && rel.list.length) {
+            fill(relatedEl, rel.list.slice(0, 8), '暂无推荐');
+          }
+        } catch (_) {}
+      }
+
+      async function loadAndPlay(ep, opts) {
+        const mode = (opts && opts.mode) || 'auto';
+        currentEp = Math.max(1, parseInt(ep || 1, 10) || 1);
+        syncUrlState(currentEp);
+        renderEpisodes(totalEpisodes, currentEp);
+
+        const token = ++playbackSeq;
+        destroyPlayer();
+        setNotice(`正在解析第 ${currentEp} 集片源...`, false);
+
+        try {
+          const info = await getPlay(vodId, currentEp);
+          if (token !== playbackSeq) return;
+          lastPlayInfo = info;
+          startStreamWithInfo(info, token, mode);
+        } catch (e) {
+          if (token !== playbackSeq) return;
+          setNotice('解析失败：' + (e && e.message ? e.message : '未知错误'), true);
+        }
+      }
+
+      document.getElementById('btn-prev').onclick = () => {
+        if (currentEp > 1) loadAndPlay(currentEp - 1, { mode: 'auto' });
+      };
+      document.getElementById('btn-next').onclick = () => {
+        if (currentEp < totalEpisodes) loadAndPlay(currentEp + 1, { mode: 'auto' });
+      };
+      document.getElementById('btn-retry-direct').onclick = () => {
+        if (lastPlayInfo) {
+          const token = ++playbackSeq;
+          destroyPlayer();
+          startStreamWithInfo(lastPlayInfo, token, 'direct');
+        } else {
+          loadAndPlay(currentEp, { mode: 'direct' });
+        }
+      };
+      document.getElementById('btn-retry-proxy').onclick = () => {
+        if (lastPlayInfo) {
+          const token = ++playbackSeq;
+          destroyPlayer();
+          startStreamWithInfo(lastPlayInfo, token, 'proxy');
+        } else {
+          loadAndPlay(currentEp, { mode: 'proxy' });
+        }
+      };
+
+      loadDetailOnce().then(() => loadAndPlay(currentEp, { mode: 'auto' }));
+    })();
+  </script>
 </body>
 </html>
