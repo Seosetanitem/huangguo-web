@@ -271,14 +271,6 @@
           onFallback(reason);
         };
 
-        if (video.canPlayType('application/vnd.apple.mpegurl')) {
-          const onError = () => triggerFallback('native-error');
-          video.addEventListener('error', onError, { once: true });
-          video.src = src;
-          video.play().catch(() => {});
-          return;
-        }
-
         if (typeof Hls !== 'undefined' && Hls.isSupported()) {
           const hls = new Hls({
             enableWorker: true,
@@ -318,6 +310,24 @@
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
             if (token === playbackSeq) video.play().catch(() => {});
           });
+          return;
+        }
+
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          const onError = () => {
+            const error = video.error;
+            const errorTypes = {
+              1: 'aborted',
+              2: 'network',
+              3: 'decode',
+              4: 'source-not-supported'
+            };
+            const reason = error ? `native-error:${errorTypes[error.code] || `code-${error.code}`}` : 'native-error';
+            triggerFallback(reason);
+          };
+          video.addEventListener('error', onError, { once: true });
+          video.src = src;
+          video.play().catch(() => {});
           return;
         }
 
